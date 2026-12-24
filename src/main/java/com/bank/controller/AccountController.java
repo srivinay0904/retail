@@ -3,6 +3,7 @@ package com.bank.controller;
 import com.bank.dto.AccountRequest;
 import com.bank.dto.AccountResponse;
 import com.bank.dto.AccountStatusRequest;
+import com.bank.dto.AccountSummaryResponse;
 import com.bank.service.AccountService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -40,6 +41,16 @@ public class AccountController {
     @GetMapping("/customer/{id}")
     public ResponseEntity<List<AccountResponse>> getAccountsByCustomerId(@PathVariable Long id) {
         return ResponseEntity.ok(accountService.getAccountsByCustomerId(id));
+    }
+
+    @GetMapping("/{id}/summary")
+    public ResponseEntity<AccountSummaryResponse> getAccountSummary(@PathVariable Long id) {
+        return ResponseEntity.ok(accountService.getAccountSummaryById(id));
+    }
+
+    @GetMapping("/customer/{id}/summary")
+    public ResponseEntity<List<AccountSummaryResponse>> getCustomerAccountSummaries(@PathVariable Long id) {
+        return ResponseEntity.ok(accountService.getAccountSummariesByCustomerId(id));
     }
 
     @PatchMapping("/{id}/status")

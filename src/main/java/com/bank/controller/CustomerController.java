@@ -2,6 +2,7 @@ package com.bank.controller;
 
 import com.bank.dto.CustomerRequest;
 import com.bank.dto.CustomerResponse;
+import com.bank.dto.CustomerSummaryResponse;
 import com.bank.service.CustomerService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -36,6 +37,11 @@ public class CustomerController {
     public ResponseEntity<List<CustomerResponse>> getCustomers(
             @RequestParam(required = false) String query) {
         return ResponseEntity.ok(customerService.getCustomers(query));
+    }
+
+    @GetMapping("/summary")
+    public ResponseEntity<List<CustomerSummaryResponse>> getCustomerSummaries() {
+        return ResponseEntity.ok(customerService.getAllCustomerSummaries());
     }
 
     @GetMapping("/{id}")

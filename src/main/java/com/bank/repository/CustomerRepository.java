@@ -1,5 +1,6 @@
 package com.bank.repository;
 
+import com.bank.dto.CustomerSummaryResponse;
 import com.bank.model.Customer;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
@@ -29,6 +30,22 @@ public class CustomerRepository {
         c.setCreatedAt(ts != null ? ts.toLocalDateTime() : null);
         return c;
     };
+
+    private static final RowMapper<CustomerSummaryResponse> CUSTOMER_SUMMARY_ROW_MAPPER =
+        (rs, rowNum) -> {
+            CustomerSummaryResponse dto = new CustomerSummaryResponse();
+            dto.setCustomerId(rs.getLong("customer_id"));
+            dto.setFirstName(rs.getString("first_name"));
+            dto.setLastName(rs.getString("last_name"));
+            dto.setEmail(rs.getString("email"));
+            dto.setPhone(rs.getString("phone"));
+            dto.setAddress(rs.getString("address"));
+            Timestamp ts = rs.getTimestamp("created_at");
+            dto.setCreatedAt(ts != null ? ts.toLocalDateTime() : null);
+            dto.setAccountCount(rs.getLong("account_count"));
+            dto.setTotalBalance(rs.getBigDecimal("total_balance"));
+            return dto;
+        };
 
     public CustomerRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
@@ -66,6 +83,28 @@ public class CustomerRepository {
             ORDER BY customer_id DESC
             """;
         return jdbcTemplate.query(sql, CUSTOMER_ROW_MAPPER);
+    }
+
+    public List<CustomerSummaryResponse> findAllWithAccountSummary() {
+        String sql = """
+            SELECT
+                c.customer_id,
+                c.first_name,
+                c.last_name,
+                c.email,
+                c.phone,
+                c.address,
+                c.created_at,
+                COUNT(a.account_id) AS account_count,
+                COALESCE(SUM(a.balance), 0.00) AS total_balance
+            FROM customers c
+            LEFT JOIN accounts a ON c.customer_id = a.customer_id
+            GROUP BY
+                c.customer_id, c.first_name, c.last_name,
+                c.email, c.phone, c.address, c.created_at
+            ORDER BY c.customer_id DESC
+            """;
+        return jdbcTemplate.query(sql, CUSTOMER_SUMMARY_ROW_MAPPER);
     }
 
     public Optional<Customer> findById(Long id) {

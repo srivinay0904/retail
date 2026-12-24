@@ -1,5 +1,6 @@
 package com.bank.repository;
 
+import com.bank.dto.AccountSummaryResponse;
 import com.bank.model.Account;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
@@ -28,6 +29,25 @@ public class AccountRepository {
         Timestamp ts = rs.getTimestamp("created_at");
         a.setCreatedAt(ts != null ? ts.toLocalDateTime() : null);
         return a;
+    };
+
+    private static final RowMapper<AccountSummaryResponse> ACCOUNT_SUMMARY_ROW_MAPPER = (rs, rowNum) -> {
+        AccountSummaryResponse dto = new AccountSummaryResponse();
+        dto.setAccountId(rs.getLong("account_id"));
+        dto.setAccountNumber(rs.getString("account_number"));
+        dto.setAccountType(rs.getString("account_type"));
+        dto.setBalance(rs.getBigDecimal("balance"));
+        dto.setStatus(rs.getString("status"));
+        Timestamp accTs = rs.getTimestamp("account_created_at");
+        dto.setAccountCreatedAt(accTs != null ? accTs.toLocalDateTime() : null);
+
+        dto.setCustomerId(rs.getLong("customer_id"));
+        String first = rs.getString("first_name");
+        String last = rs.getString("last_name");
+        dto.setCustomerFullName(((first != null ? first : "") + " " + (last != null ? last : "")).trim());
+        dto.setCustomerEmail(rs.getString("email"));
+        dto.setCustomerPhone(rs.getString("phone"));
+        return dto;
     };
 
     public AccountRepository(JdbcTemplate jdbcTemplate) {
@@ -77,6 +97,50 @@ public class AccountRepository {
             ORDER BY account_id DESC
             """;
         return jdbcTemplate.query(sql, ACCOUNT_ROW_MAPPER, customerId);
+    }
+
+    public Optional<AccountSummaryResponse> findSummaryById(Long accountId) {
+        String sql = """
+            SELECT
+                a.account_id,
+                a.account_number,
+                a.account_type,
+                a.balance,
+                a.status,
+                a.created_at AS account_created_at,
+                c.customer_id,
+                c.first_name,
+                c.last_name,
+                c.email,
+                c.phone
+            FROM accounts a
+            INNER JOIN customers c ON a.customer_id = c.customer_id
+            WHERE a.account_id = ?
+            """;
+        List<AccountSummaryResponse> rows = jdbcTemplate.query(sql, ACCOUNT_SUMMARY_ROW_MAPPER, accountId);
+        return rows.stream().findFirst();
+    }
+
+    public List<AccountSummaryResponse> findSummariesByCustomerId(Long customerId) {
+        String sql = """
+            SELECT
+                a.account_id,
+                a.account_number,
+                a.account_type,
+                a.balance,
+                a.status,
+                a.created_at AS account_created_at,
+                c.customer_id,
+                c.first_name,
+                c.last_name,
+                c.email,
+                c.phone
+            FROM accounts a
+            INNER JOIN customers c ON a.customer_id = c.customer_id
+            WHERE a.customer_id = ?
+            ORDER BY a.account_id DESC
+            """;
+        return jdbcTemplate.query(sql, ACCOUNT_SUMMARY_ROW_MAPPER, customerId);
     }
 
     public int updateStatus(Long accountId, String status) {

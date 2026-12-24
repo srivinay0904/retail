@@ -2,6 +2,7 @@ package com.bank.service;
 
 import com.bank.dto.CustomerRequest;
 import com.bank.dto.CustomerResponse;
+import com.bank.dto.CustomerSummaryResponse;
 import com.bank.exception.DuplicateResourceException;
 import com.bank.exception.ResourceNotFoundException;
 import com.bank.model.Customer;
@@ -45,6 +46,10 @@ public class CustomerService {
             .toList();
     }
 
+    public List<CustomerSummaryResponse> getAllCustomerSummaries() {
+        return customerRepository.findAllWithAccountSummary();
+    }
+
     public CustomerResponse getCustomerById(Long id) {
         Customer customer = customerRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + id));
@@ -73,4 +78,3 @@ public class CustomerService {
         return CustomerResponse.from(refreshed);
     }
 }
-

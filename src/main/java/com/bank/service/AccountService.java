@@ -2,6 +2,7 @@ package com.bank.service;
 
 import com.bank.dto.AccountRequest;
 import com.bank.dto.AccountResponse;
+import com.bank.dto.AccountSummaryResponse;
 import com.bank.exception.ResourceNotFoundException;
 import com.bank.model.Account;
 import com.bank.repository.AccountRepository;
@@ -52,6 +53,17 @@ public class AccountService {
         return accountRepository.findByCustomerId(customerId).stream()
             .map(AccountResponse::from)
             .toList();
+    }
+
+    public AccountSummaryResponse getAccountSummaryById(Long accountId) {
+        return accountRepository.findSummaryById(accountId)
+            .orElseThrow(() -> new ResourceNotFoundException("Account not found with id: " + accountId));
+    }
+
+    public List<AccountSummaryResponse> getAccountSummariesByCustomerId(Long customerId) {
+        customerRepository.findById(customerId)
+            .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + customerId));
+        return accountRepository.findSummariesByCustomerId(customerId);
     }
 
     public AccountResponse updateAccountStatus(Long accountId, String status) {
